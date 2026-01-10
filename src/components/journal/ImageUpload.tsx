@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/card';
 import { Camera, Upload, X, Loader2, FileText, Receipt } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
+import { GooglePhotosPicker } from './GooglePhotosPicker';
 
 interface ImageUploadProps {
   images: string[];
@@ -28,6 +29,7 @@ interface ParseResult {
 export function ImageUpload({ images, onImagesChange, onParseMenu, onParseBill }: ImageUploadProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [parsing, setParsing] = useState<'menu' | 'bill' | null>(null);
+  const [photosPickerOpen, setPhotosPickerOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileSelect = async (files: FileList | null) => {
@@ -91,6 +93,10 @@ export function ImageUpload({ images, onImagesChange, onParseMenu, onParseBill }
     }
   };
 
+  const handleGooglePhotosSelect = (selectedImages: string[]) => {
+    onImagesChange([...images, ...selectedImages]);
+  };
+
   return (
     <div className="space-y-4">
       <div
@@ -123,20 +129,37 @@ export function ImageUpload({ images, onImagesChange, onParseMenu, onParseBill }
             <Camera className="h-6 w-6 text-muted-foreground" />
           </div>
           <div>
-            <p className="font-medium">Drop images here or click to upload</p>
+            <p className="font-medium">Drop images here or choose a source</p>
             <p className="text-sm text-muted-foreground">
               Photos of your food, menu, or receipt
             </p>
           </div>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <Upload className="mr-2 h-4 w-4" />
-            Choose Files
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Upload className="mr-2 h-4 w-4" />
+              Upload Files
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setPhotosPickerOpen(true)}
+            >
+              <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2L2 7L12 12L22 7L12 2Z" fill="#EA4335"/>
+                <path d="M2 17L12 22L22 17" stroke="#4285F4" strokeWidth="2"/>
+                <path d="M2 12L12 17L22 12" stroke="#FBBC05" strokeWidth="2"/>
+                <path d="M2 7V17" stroke="#34A853" strokeWidth="2"/>
+                <path d="M22 7V17" stroke="#EA4335" strokeWidth="2"/>
+              </svg>
+              Google Photos
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -196,6 +219,12 @@ export function ImageUpload({ images, onImagesChange, onParseMenu, onParseBill }
           ))}
         </div>
       )}
+
+      <GooglePhotosPicker
+        open={photosPickerOpen}
+        onOpenChange={setPhotosPickerOpen}
+        onSelect={handleGooglePhotosSelect}
+      />
     </div>
   );
 }

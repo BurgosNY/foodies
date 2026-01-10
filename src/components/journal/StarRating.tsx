@@ -20,39 +20,78 @@ export function StarRating({ value, onChange, readonly = false, size = 'md' }: S
     lg: 'h-6 w-6',
   };
 
+  const displayValue = hoverValue || value;
+
   const handleClick = (rating: number) => {
     if (!readonly && onChange) {
       onChange(rating);
     }
   };
 
+  const getStarFill = (star: number): 'full' | 'half' | 'empty' => {
+    if (displayValue >= star) return 'full';
+    if (displayValue >= star - 0.5) return 'half';
+    return 'empty';
+  };
+
   return (
     <div className="flex items-center gap-0.5">
-      {[1, 2, 3, 4, 5].map((star) => (
-        <button
-          key={star}
-          type="button"
-          onClick={() => handleClick(star)}
-          onMouseEnter={() => !readonly && setHoverValue(star)}
-          onMouseLeave={() => !readonly && setHoverValue(0)}
-          disabled={readonly}
-          className={cn(
-            'transition-transform',
-            !readonly && 'hover:scale-110 cursor-pointer',
-            readonly && 'cursor-default'
-          )}
-        >
-          <Star
+      {[1, 2, 3, 4, 5].map((star) => {
+        const fill = getStarFill(star);
+        return (
+          <div
+            key={star}
             className={cn(
-              sizeClasses[size],
-              'transition-colors',
-              (hoverValue || value) >= star
-                ? 'fill-amber-400 text-amber-400'
-                : 'fill-transparent text-muted-foreground/50'
+              'relative transition-transform',
+              !readonly && 'hover:scale-110 cursor-pointer',
+              readonly && 'cursor-default'
             )}
-          />
-        </button>
-      ))}
+          >
+            {/* Background star (empty) */}
+            <Star
+              className={cn(
+                sizeClasses[size],
+                'fill-transparent text-muted-foreground/50'
+              )}
+            />
+            {/* Filled overlay */}
+            {fill !== 'empty' && (
+              <div
+                className="absolute inset-0 overflow-hidden"
+                style={{ width: fill === 'half' ? '50%' : '100%' }}
+              >
+                <Star
+                  className={cn(
+                    sizeClasses[size],
+                    'fill-amber-400 text-amber-400'
+                  )}
+                />
+              </div>
+            )}
+            {/* Click zones for half/full stars */}
+            {!readonly && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleClick(star - 0.5)}
+                  onMouseEnter={() => setHoverValue(star - 0.5)}
+                  onMouseLeave={() => setHoverValue(0)}
+                  className="absolute inset-y-0 left-0 w-1/2"
+                  aria-label={`Rate ${star - 0.5} stars`}
+                />
+                <button
+                  type="button"
+                  onClick={() => handleClick(star)}
+                  onMouseEnter={() => setHoverValue(star)}
+                  onMouseLeave={() => setHoverValue(0)}
+                  className="absolute inset-y-0 right-0 w-1/2"
+                  aria-label={`Rate ${star} stars`}
+                />
+              </>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

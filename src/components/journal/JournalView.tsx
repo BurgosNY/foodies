@@ -25,7 +25,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Plus, Search, UtensilsCrossed, Loader2 } from 'lucide-react';
+import { Plus, Search, UtensilsCrossed, Loader2, LayoutGrid, Map } from 'lucide-react';
+import { MapView } from './MapView';
+import { EntryPanel } from './EntryPanel';
 import { Toaster, toast } from 'sonner';
 
 export function JournalView() {
@@ -36,6 +38,8 @@ export function JournalView() {
   const [deletingEntry, setDeletingEntry] = useState<JournalEntry | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'recent' | 'rating' | 'name'>('recent');
+  const [viewMode, setViewMode] = useState<'grid' | 'map'>('grid');
+  const [selectedEntry, setSelectedEntry] = useState<JournalEntry | null>(null);
 
   const filteredEntries = entries
     .filter((entry) => {
@@ -70,7 +74,8 @@ export function JournalView() {
         toast.success('Entry added successfully');
       }
       setEditingEntry(undefined);
-    } catch {
+    } catch (error) {
+      console.error('Error saving entry:', error);
       toast.error('Something went wrong');
     }
   };
@@ -167,6 +172,24 @@ export function JournalView() {
             <SelectItem value="name">Name (A-Z)</SelectItem>
           </SelectContent>
         </Select>
+        <div className="flex rounded-md border">
+          <Button
+            variant={viewMode === 'grid' ? 'secondary' : 'ghost'}
+            size="icon"
+            className="rounded-r-none"
+            onClick={() => setViewMode('grid')}
+          >
+            <LayoutGrid className="h-4 w-4" />
+          </Button>
+          <Button
+            variant={viewMode === 'map' ? 'secondary' : 'ghost'}
+            size="icon"
+            className="rounded-l-none border-l"
+            onClick={() => setViewMode('map')}
+          >
+            <Map className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
 
       {loading ? (
@@ -193,6 +216,14 @@ export function JournalView() {
               </Button>
             </>
           )}
+        </div>
+      ) : viewMode === 'map' ? (
+        <div className="h-[calc(100vh-280px)] min-h-[400px] rounded-lg overflow-hidden border">
+          <MapView
+            entries={filteredEntries}
+            onSelectEntry={setSelectedEntry}
+            selectedEntryId={selectedEntry?.id}
+          />
         </div>
       ) : (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -233,6 +264,14 @@ export function JournalView() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <EntryPanel
+        entry={selectedEntry}
+        open={!!selectedEntry}
+        onOpenChange={(open) => !open && setSelectedEntry(null)}
+        onEdit={handleEdit}
+        onDelete={setDeletingEntry}
+      />
     </div>
   );
 }

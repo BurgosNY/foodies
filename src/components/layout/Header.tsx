@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { UtensilsCrossed, LogOut, User, Map } from 'lucide-react';
+import { UtensilsCrossed, LogOut, User } from 'lucide-react';
 
 export function Header() {
   const { user, signInWithGoogle, signOut } = useAuth();
@@ -26,10 +26,6 @@ export function Header() {
         <nav className="flex items-center gap-4">
           {user ? (
             <>
-              <Button variant="ghost" size="sm" className="hidden sm:flex">
-                <Map className="mr-2 h-4 w-4" />
-                Map View
-              </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="relative h-9 w-9 rounded-full">

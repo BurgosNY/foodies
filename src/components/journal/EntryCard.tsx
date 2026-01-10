@@ -1,12 +1,13 @@
 'use client';
 
+import { useState } from 'react';
 import { JournalEntry } from '@/types';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { StarRating } from './StarRating';
 import { format } from 'date-fns';
-import { MapPin, Calendar, DollarSign, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { MapPin, Calendar, DollarSign, MoreHorizontal, Pencil, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,22 +23,59 @@ interface EntryCardProps {
 }
 
 export function EntryCard({ entry, onEdit, onDelete }: EntryCardProps) {
+  const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
   const priceSymbols = ['', '$', '$$', '$$$', '$$$$'];
+  const hasMultiplePhotos = entry.photos.length > 1;
+
+  const nextPhoto = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setCurrentPhotoIndex((prev) => (prev + 1) % entry.photos.length);
+  };
+
+  const prevPhoto = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setCurrentPhotoIndex((prev) => (prev - 1 + entry.photos.length) % entry.photos.length);
+  };
 
   return (
     <Card className="group overflow-hidden transition-shadow hover:shadow-lg">
       {entry.photos.length > 0 && (
         <div className="relative aspect-video overflow-hidden">
           <Image
-            src={entry.photos[0]}
+            src={entry.photos[currentPhotoIndex]}
             alt={entry.place.name}
             fill
             className="object-cover transition-transform group-hover:scale-105"
           />
-          {entry.photos.length > 1 && (
-            <div className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2 py-1 text-xs text-white">
-              +{entry.photos.length - 1} more
-            </div>
+          {hasMultiplePhotos && (
+            <>
+              <button
+                onClick={prevPhoto}
+                className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-black/50 p-1 text-white opacity-0 transition-opacity group-hover:opacity-100 hover:bg-black/70"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                onClick={nextPhoto}
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-black/50 p-1 text-white opacity-0 transition-opacity group-hover:opacity-100 hover:bg-black/70"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+              <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1">
+                {entry.photos.map((_, idx) => (
+                  <button
+                    key={idx}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setCurrentPhotoIndex(idx);
+                    }}
+                    className={`h-1.5 w-1.5 rounded-full transition-colors ${
+                      idx === currentPhotoIndex ? 'bg-white' : 'bg-white/50'
+                    }`}
+                  />
+                ))}
+              </div>
+            </>
           )}
         </div>
       )}

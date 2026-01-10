@@ -5,10 +5,15 @@ import {
   User as FirebaseUser,
   signInWithPopup,
   signOut as firebaseSignOut,
-  onAuthStateChanged
+  onAuthStateChanged,
+  OAuthCredential,
+  GoogleAuthProvider
 } from 'firebase/auth';
 import { auth, googleProvider, isFirebaseConfigured } from '@/lib/firebase';
 import { User } from '@/types';
+
+const TOKEN_KEY = 'google_access_token';
+const TOKEN_EXPIRY_KEY = 'google_token_expiry';
 
 interface AuthContextType {
   user: User | null;
@@ -16,6 +21,7 @@ interface AuthContextType {
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
   isConfigured: boolean;
+  googleAccessToken: string | null;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -23,6 +29,18 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [googleAccessToken, setGoogleAccessToken] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const token = localStorage.getItem(TOKEN_KEY);
+    const expiry = localStorage.getItem(TOKEN_EXPIRY_KEY);
+    if (token && expiry && Date.now() < parseInt(expiry)) {
+      return token;
+    }
+    // Clear expired token
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(TOKEN_EXPIRY_KEY);
+    return null;
+  });
 
   useEffect(() => {
     if (!isFirebaseConfigured || !auth) {
@@ -40,6 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
       } else {
         setUser(null);
+        setGoogleAccessToken(null);
       }
       setLoading(false);
     });
@@ -53,9 +72,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     try {
-      await signInWithPopup(auth, googleProvider);
+      // Add Google Photos Picker scope (the NEW API, not the deprecated Library API)
+      googleProvider.addScope('https://www.googleapis.com/auth/photospicker.mediaitems.readonly');
+
+      const result = await signInWithPopup(auth, googleProvider);
+
+      // Get the Google Access Token for Photos Picker API
+      const credential: OAuthCredential | null = GoogleAuthProvider.credentialFromResult(result);
+
+      if (credential?.accessToken) {
+        // Store token with 1 hour expiry (Google tokens typically last 1 hour)
+        const expiry = Date.now() + 3600 * 1000;
+        localStorage.setItem(TOKEN_KEY, credential.accessToken);
+        localStorage.setItem(TOKEN_EXPIRY_KEY, expiry.toString());
+        setGoogleAccessToken(credential.accessToken);
+
+        console.log('[Auth] Google sign-in successful, token stored');
+      } else {
+        console.error('[Auth] No access token received from Google sign-in');
+      }
     } catch (error) {
-      console.error('Error signing in with Google:', error);
+      console.error('[Auth] Error signing in with Google:', error);
       throw error;
     }
   };
@@ -67,6 +104,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     try {
       await firebaseSignOut(auth);
+      // Clear stored token
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(TOKEN_EXPIRY_KEY);
+      setGoogleAccessToken(null);
     } catch (error) {
       console.error('Error signing out:', error);
       throw error;
@@ -74,7 +115,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, signInWithGoogle, signOut, isConfigured: isFirebaseConfigured }}>
+    <AuthContext.Provider value={{ user, loading, signInWithGoogle, signOut, isConfigured: isFirebaseConfigured, googleAccessToken }}>
       {children}
     </AuthContext.Provider>
   );

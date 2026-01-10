@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -57,6 +57,24 @@ export function NewEntryDialog({ open, onOpenChange, onSubmit, editEntry }: NewE
   });
 
   const tags = watch('tags');
+
+  // Sync form state when editEntry changes or dialog opens
+  useEffect(() => {
+    if (open) {
+      setPlace(editEntry?.place || null);
+      setRating(editEntry?.rating || 0);
+      setVisitDate(
+        editEntry ? new Date(editEntry.visitDate).toISOString().split('T')[0] : new Date().toISOString().split('T')[0]
+      );
+      setImages(editEntry?.photos || []);
+      setMenuItems(editEntry?.menuItems || []);
+      reset({
+        notes: editEntry?.notes || '',
+        tags: editEntry?.tags || [],
+        totalSpent: editEntry?.totalSpent,
+      });
+    }
+  }, [open, editEntry, reset]);
 
   const handleAddTag = () => {
     const tag = tagInput.trim().toLowerCase();
